@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Off-ice hockeyträning</title>
+<meta name="claude:search" content="En träningsapp för hockey utan is: färdiga pass för klubbteknik, skott, skridskokraft, explosivitet, bål och rörlighet med intervalltimer, plus två AR-spel med kameran (fånga stjärnor på balansbräda, dribbla bollen till ringar). Man väljer ett pass, startar timern och följer övningarna en i taget, bygger egna pass från övningsbanken och loggar minuter och skott. Ren design i isvitt med rinkens blå och röda linjer, som en interval timer eller workout-app.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Saira+Condensed:wght@600;800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f8fc,#08121d);--card:light-dark(#fff,#0f1e2e);--ink:light-dark(#0b1a2b,#eaf2fb);--mut:light-dark(#5a6b7e,#93a6bb);--blue:light-dark(#1d5bd6,#5b93ff);--red:light-dark(#d9232e,#ff4f5a);--line:light-dark(#dbe5ef,#1f3348)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.big{font-family:"Saira Condensed",Impact,sans-serif;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;border:0;cursor:pointer;min-height:44px;border-radius:12px}
+button:focus-visible,select:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--blue);color:#fff;position:relative;overflow:hidden}
+header::before,header::after{content:"";position:absolute;top:0;bottom:0;width:10px;background:var(--red);left:62%}
+header::after{left:auto;right:8%;width:4px;background:#fff;opacity:.5}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:14px;position:relative;z-index:1}
+header h1{font-size:30px;font-weight:800}
+header small{display:block;opacity:.85;font-size:13px}
+nav{display:flex;gap:4px;background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+nav .wrap{display:flex;gap:4px;width:100%;padding-block:6px}
+nav button{flex:1;background:none;font-weight:600;color:var(--mut)}
+nav button[aria-selected=true]{background:var(--bg);color:var(--blue)}
+</style>
+<header><div class="wrap"><div><h1>OFF-ICE</h1><small>Hockeyträning utan is</small></div><div class="big" style="font-size:22px;text-align:right"><span id="streak">0</span> dagar<br><small style="font-family:Inter">i rad</small></div></div></header>
+<nav><div class="wrap" role="tablist">
+<button role="tab" data-v="pass" aria-selected="true">Pass</button>
+<button role="tab" data-v="ovn">Övningar</button>
+<button role="tab" data-v="spel">AR-spel</button>
+<button role="tab" data-v="logg">Logg</button>
+</div></nav>
+
+<style>
+main{padding-block:16px 60px}
+section[hidden]{display:none}
+.player{background:var(--card);border-radius:20px;padding:18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center;border:1px solid var(--line)}
+@media(max-width:720px){.player{grid-template-columns:minmax(0,1fr)}}
+.ring{position:relative;max-width:300px;width:100%;margin:0 auto;aspect-ratio:1}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:14}
+.ring .bgc{stroke:var(--line)}
+.ring .fg{stroke:var(--blue);stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+.ring.rest .fg{stroke:var(--red)}
+.ring .mid{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.ring .t{font-size:76px;font-weight:800}
+.ring .ph{font-size:14px;font-weight:600;color:var(--mut)}
+.now h2{font-size:40px;font-weight:800}
+.now p{margin:8px 0;color:var(--mut)}
+.eq{display:inline-block;font-size:13px;padding:2px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line)}
+.ctl{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.ctl button{padding:0 18px;background:var(--bg);border:1px solid var(--line);font-weight:600}
+.ctl .go{background:var(--red);color:#fff;border:0;flex:1;font-size:18px}
+.nxt{font-size:14px;color:var(--mut);margin-top:10px}
+.prog{height:6px;background:var(--line);border-radius:3px;margin-top:12px;overflow:hidden}.prog i{display:block;height:100%;background:var(--blue);width:0}
+h3.sec{font-size:26px;margin:28px 0 10px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:4px;min-height:120px}
+.pc b{font-family:"Saira Condensed";font-size:24px;line-height:1.1}
+.pc span{font-size:14px;color:var(--mut)}
+.pc[aria-pressed=true]{border:2px solid var(--blue);box-shadow:0 0 0 3px color-mix(in srgb,var(--blue) 20%,transparent)}
+.opts{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-top:14px;font-size:15px}
+select{font:16px Inter;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:44px}
+.steps{list-style:none;padding:0;margin:10px 0 0;display:grid;gap:4px}
+.steps li{display:flex;justify-content:space-between;gap:10px;padding:8px 12px;background:var(--card);border-radius:10px;font-size:15px;border-left:4px solid var(--blue)}
+.steps li.r{border-left-color:var(--red);color:var(--mut);font-size:13px;padding-block:4px}
+.steps li.on{background:color-mix(in srgb,var(--blue) 14%,var(--card));font-weight:600}
+.steps li.done{opacity:.45}
+</style>
+<main class="wrap">
+<section id="v-pass">
+<div class="player">
+ <div class="ring" id="ring"><svg viewBox="0 0 120 120"><circle class="bgc" cx="60" cy="60" r="52"/><circle class="fg" id="arc" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="0"/></svg>
+  <div class="mid"><div class="t big" id="tm">0:45</div><div class="ph" id="ph">Redo</div></div></div>
+ <div class="now">
+  <span class="eq" id="ceq">Klubba + boll</span>
+  <h2 id="cn">Välj ett pass</h2>
+  <p id="cc">Välj ett pass nedan och tryck Starta. Timern piper de sista tre sekunderna och vid varje byte.</p>
+  <div class="ctl"><button id="back" aria-label="Föregående">◀</button><button class="go" id="go">Starta</button><button id="skip" aria-label="Hoppa över">▶</button><button id="rst">Nollställ</button></div>
+  <div class="prog"><i id="pb"></i></div>
+  <div class="nxt" id="nx"></div>
+ </div>
+</div>
+<h3 class="sec">Välj pass</h3>
+<div class="cards" id="progs"></div>
+<div class="opts"><label>Varv <select id="rounds"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+<label>Arbete <select id="workx"><option value="0.75">Kortare</option><option value="1" selected>Normal</option><option value="1.33">Längre</option></select></label>
+<label>Vila <select id="rest"><option value="10">10 s</option><option value="15">15 s</option><option value="20" selected>20 s</option><option value="30">30 s</option></select></label>
+<span id="tot" style="color:var(--mut)"></span></div>
+<ol class="steps" id="steps"></ol>
+</section>
+
+<style>
+.flt{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+.flt button{flex:none;padding:0 14px;background:var(--card);border:1px solid var(--line);font-size:14px}
+.flt button[aria-pressed=true]{background:var(--blue);color:#fff;border-color:var(--blue)}
+.ex{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:start}
+.ex b{font-size:17px}.ex p{margin:0;font-size:14px;color:var(--mut);grid-column:1}
+.ex button{grid-row:1/3;grid-column:2;width:44px;background:var(--bg);border:1px solid var(--line);font-size:22px}
+.ex button[aria-pressed=true]{background:var(--blue);color:#fff}
+.tag{font-size:12px;color:var(--blue);font-weight:600}
+.custom{background:var(--card);border:2px dashed var(--line);border-radius:14px;padding:12px 14px;margin:12px 0;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.custom button{padding:0 16px;background:var(--red);color:#fff;font-weight:600}
+</style>
+<section id="v-ovn" hidden>
+<h3 class="sec" style="margin-top:4px">Övningsbank</h3>
+<div class="flt" id="cats"></div>
+<div class="custom"><span id="cinfo">Tryck + för att bygga ett eget pass.</span><span><button id="cuse">Använd eget pass</button> <button id="cclr" style="background:var(--bg);color:var(--ink);border:1px solid var(--line)">Rensa</button></span></div>
+<div class="cards" id="exl" style="grid-template-columns:repeat(auto-fill,minmax(280px,1fr))"></div>
+</section>
+
+<style>
+.kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.kpi div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+.kpi b{display:block;font-family:"Saira Condensed";font-size:40px;line-height:1}
+.kpi span{font-size:13px;color:var(--mut)}
+.shots{background:var(--blue);color:#fff;border-radius:18px;padding:16px;margin-top:14px}
+.shots .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.shots button{background:rgba(255,255,255,.18);color:#fff;padding:0 16px;font-weight:600}
+.shots .meter{height:12px;background:rgba(255,255,255,.25);border-radius:6px;margin-top:10px;overflow:hidden}.shots .meter i{display:block;height:100%;background:var(--red);width:0}
+.week{display:grid;gap:6px;margin-top:10px}
+.week div{display:grid;grid-template-columns:3em minmax(0,1fr) 4em;gap:8px;align-items:center;font-size:14px}
+.week i{display:block;height:18px;background:var(--blue);border-radius:4px;min-width:2px}
+.lg{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.lg li{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;gap:10px;font-size:15px}
+.lg small{color:var(--mut)}
+</style>
+<section id="v-logg" hidden>
+<div class="kpi"><div><b id="k1">0</b><span>min denna vecka</span></div><div><b id="k2">0</b><span>pass totalt</span></div><div><b id="k3">0</b><span>skott denna vecka</span></div></div>
+<div class="shots"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px"><h3 class="big" style="font-size:26px">Skott idag</h3><span class="big" style="font-size:34px"><span id="sh">0</span> / <span id="sg">100</span></span></div>
+<div class="meter"><i id="sm"></i></div>
+<div class="row"><button data-s="1">+1</button><button data-s="10">+10</button><button data-s="25">+25</button><button data-s="50">+50</button><button data-s="-10">−10</button><button id="goal">Ändra mål</button></div></div>
+<h3 class="sec">Senaste 7 dagarna</h3>
+<div class="week" id="wk"></div>
+<h3 class="sec">Genomförda pass</h3>
+<ul class="lg" id="lg"></ul>
+<p style="color:var(--mut);font-size:13px">Loggen sparas bara i den här webbläsaren på den här enheten.</p>
+</section>
+<style>
+.gcard{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
+.gcard .art{height:130px;background:var(--blue);position:relative;overflow:hidden}
+.gcard .art svg{position:absolute;inset:0;width:100%;height:100%}
+.gcard .bd{padding:14px;display:flex;flex-direction:column;gap:6px;flex:1}
+.gcard b{font-family:"Saira Condensed";font-size:28px;line-height:1}
+.gcard p{margin:0;font-size:14px;color:var(--mut)}
+.gcard button{background:var(--red);color:#fff;font-weight:600;margin-top:auto}
+.recs{font-size:13px;color:var(--blue);font-weight:600}
+.note{font-size:13px;color:var(--mut);margin-top:14px}
+#gm{position:fixed;inset:0;z-index:50;background:#08121d;color:#fff;overflow:hidden;touch-action:manipulation}
+#gm[hidden]{display:none}
+#gv,#gc{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#gv.m{transform:scaleX(-1)}
+#ghud{position:absolute;top:env(safe-area-inset-top,0);left:0;right:0;text-align:center;padding-top:12px;pointer-events:none;text-shadow:0 2px 12px rgba(0,0,0,.7)}
+#gt{font-size:84px;font-weight:800}#gs{font-size:46px;color:#ffc531;font-weight:800}
+#gmsg{font-family:"Saira Condensed";font-size:32px;color:#ffc531}#gsub{font-size:15px;opacity:.92;padding:0 20px}
+#gbal{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0));padding:8px 16px;border-radius:99px;font-weight:600;background:#1d5bd6;display:none;white-space:nowrap}
+#gbal.off{background:#d9232e}
+#grec{position:absolute;left:12px;top:calc(12px + env(safe-area-inset-top,0));font-weight:600;font-size:14px}
+#gmask{position:absolute;right:10px;top:calc(10px + env(safe-area-inset-top,0));width:120px;border:2px solid #fff;border-radius:8px;display:none;image-rendering:pixelated}
+#gbar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:10px 10px calc(10px + env(safe-area-inset-bottom,0));background:linear-gradient(transparent,rgba(0,0,0,.65))}
+#gbar button{background:rgba(255,255,255,.18);color:#fff;padding:0 16px;font-weight:600}
+#gbar .go{background:#d9232e}
+#gset{position:absolute;inset:0;display:grid;place-content:center;gap:12px;text-align:center;padding:24px;background:linear-gradient(#1d5bd6,#0b1a2b);overflow:auto}
+#gset h2{font-size:54px}
+#gset p,#gset ol{max-width:440px;margin:0 auto;opacity:.92}#gset ol{text-align:left;padding-left:22px}
+#gset select{background:rgba(255,255,255,.15);color:#fff;border:0}#gset select option{color:#000}
+#gset .row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+#gset button{padding:0 22px;font-weight:600}
+#ggo{background:#d9232e;color:#fff;font-size:20px}
+#gback{background:rgba(255,255,255,.15);color:#fff}
+#gload{font-size:14px;opacity:.85;min-height:1.4em}
+</style>
+<section id="v-spel" hidden>
+<h3 class="sec" style="margin-top:4px">AR-spel med kameran</h3>
+<div class="cards">
+ <div class="gcard"><div class="art"><svg viewBox="0 0 300 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="130" fill="#1d5bd6"/><rect x="0" y="100" width="300" height="30" fill="#0b1a2b" opacity=".35"/><rect x="95" y="96" width="110" height="10" rx="5" fill="#0b1a2b"/><circle cx="150" cy="108" r="7" fill="#0b1a2b"/><circle cx="150" cy="38" r="11" fill="#fff"/><path d="M150 50v30M150 80l-14 16M150 80l14 16M150 58l-34 -8M150 58l34 -14" stroke="#fff" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M226 26l5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z" fill="#ffc531"/><path d="M78 40l4 8 9 1-7 6 2 9-8-4-8 4 2-9-7-6 9-1z" fill="#fff"/></svg></div>
+ <div class="bd"><b>Stjärnfångaren</b><p>Stå på balansbrädan (eller ett ben) och fånga stjärnorna med händerna. Poäng räknas bara när du är i balans.</p><span class="recs" id="r-star"></span><button data-g="star">Spela</button></div></div>
+ <div class="gcard"><div class="art"><svg viewBox="0 0 300 130" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="300" height="130" fill="#0b1a2b"/><ellipse cx="80" cy="85" rx="34" ry="14" fill="none" stroke="#fff" stroke-width="5"/><ellipse cx="225" cy="60" rx="30" ry="12" fill="none" stroke="#ffc531" stroke-width="5"/><path d="M150 20l-8 70h-40" stroke="#c9d6e3" stroke-width="8" stroke-linecap="round" fill="none"/><circle cx="118" cy="98" r="9" fill="#ff7a1a"/><path d="M127 96q40-14 70-32" stroke="#ffc531" stroke-width="4" stroke-dasharray="6 7" fill="none"/></svg></div>
+ <div class="bd"><b>Klubbjakt</b><p>Dribbla bollen till ringar och genom portar på golvet. Kameran följer bollens färg.</p><span class="recs" id="r-ball"></span><button data-g="ball">Spela</button></div></div>
+</div>
+<p class="note">Spelen behöver kameran. De fungerar när appen öppnas som egen fil i webbläsaren eller från en https-adress, inte inne i Claude. Resultaten hamnar i loggen.</p>
+</section>
+
+</main>
+
+<script>
+{
+const E=[
+['d1','Snabba dribblingar','Klubbteknik',40,'Korta, snabba drag framför kroppen. Mjuka händer, puck/boll i mitten av bladet.','Klubba + boll'],
+['d2','Bred dribbling','Klubbteknik',40,'Dra bollen så brett du kan åt båda håll. Böj knäna, håll överkroppen still.','Klubba + boll'],
+['d3','Tå-drag','Klubbteknik',40,'Dra bollen in mot kroppen med bladets tå, sedan ut igen. Växla sida.','Klubba + boll'],
+['d4','Åttor runt koner','Klubbteknik',45,'Två koner/flaskor en meter isär. Dribbla i åttor, byt riktning varje varv.','Klubba + boll + 2 koner'],
+['d5','Blicken uppe','Klubbteknik',40,'Dribbla och titta på en punkt på väggen. Räkna högt något som ändras, t.ex. fingrar en kompis visar.','Klubba + boll'],
+['d6','Enhandsdribbling','Klubbteknik',30,'Bara övre handen på klubban. Små kontrollerade drag. Bygger handledsstyrka.','Klubba + boll'],
+['d7','Dribbling i rörelse','Klubbteknik',45,'Gå/jogga framåt och bakåt med bollen, gör finter runt en kon.','Klubba + boll + kon'],
+['s1','Handledsskott','Skott',45,'Bollen bak vid bakre foten, rulla över bladet och följ igenom mot målet. Fokus på snabb release.','Skottplatta + puckar'],
+['s2','Snärtskott','Skott',45,'Kort ansats, flexa klubban med kraft ner i plattan. Vikt från bakre till främre fot.','Skottplatta + puckar'],
+['s3','Backhand','Skott',40,'Lyft pucken med backhand. Öppna bladet och följ igenom högt.','Skottplatta + puckar'],
+['s4','Skott efter förflyttning','Skott',45,'Dra pucken i sidled, skjut direkt från ny vinkel. Ändra läge varje skott.','Skottplatta + puckar'],
+['s5','Precision i hörnen','Skott',45,'Sikta på de fyra hörnen i tur och ordning. Häng upp flaskor eller mål-hörn.','Skottplatta + puckar + mål'],
+['k1','Skaterhopp','Skridskokraft',35,'Hoppa i sidled från ett ben till det andra som ett skridskotag. Landa mjukt och håll balansen en sekund.','Ingen'],
+['k2','Sidoutfall','Skridskokraft',40,'Brett steg åt sidan, sitt ner i höften, andra benet rakt. Växla sida.','Ingen'],
+['k3','Bulgarisk utfallsböj','Skridskokraft',40,'Bakre foten på en bänk. Sänk kontrollerat. Byt ben halvvägs.','Bänk/stol'],
+['k4','Sidoglid på sockor','Skridskokraft',40,'Strumpor på slätt golv eller slideboard. Glid i sidled med full utsträckning som på is.','Sockor/slideboard'],
+['k5','Väggsittande i skridskoläge','Skridskokraft',45,'Ryggen mot vägg, knäna 90°. Lyft en häl i taget för extra tryck.','Vägg'],
+['k6','Enbensknäböj med balans','Skridskokraft',40,'Stå på ett ben, knäböj ner till bänk och upp. Byt ben halvvägs.','Bänk/stol'],
+['x1','Knäböjshopp','Explosivitet',30,'Djup knäböj, explodera upp, landa mjukt och gå direkt ner igen.','Ingen'],
+['x2','Boxhopp','Explosivitet',30,'Hoppa upp på en stabil låda, kliv ned. Kvalitet före antal.','Stabil låda'],
+['x3','Mountain climbers','Explosivitet',30,'Plankposition, dra knäna snabbt mot bröstet. Håll höften låg.','Ingen'],
+['x4','Burpees','Explosivitet',30,'Ner, ut i planka, tillbaka och hoppa upp. Jämnt tempo.','Ingen'],
+['x5','Spurter 10 m','Explosivitet',30,'Explosiv start från skridskoläge, spurta 10 m, gå tillbaka. Upprepa.','10 m yta'],
+['b1','Planka','Bål',45,'Armbågar under axlarna, rak linje från huvud till häl. Spänn magen.','Ingen'],
+['b2','Sidoplanka','Bål',40,'Höften upp, rak kropp. Byt sida halvvägs.','Ingen'],
+['b3','Dead bug','Bål',40,'Ligg på rygg, sänk motsatt arm och ben långsamt med ländryggen mot golvet.','Ingen'],
+['b4','Rysk twist med klubba','Bål',40,'Sitt med fötterna upp, rotera klubban från sida till sida. Skottrörelsen börjar här.','Klubba'],
+['r1','Höftböjarstretch','Rörlighet',40,'Knästående utfall, skjut höften framåt. Byt sida halvvägs.','Ingen'],
+['r2','Ljumskstretch (rock-back)','Rörlighet',40,'På alla fyra med ett ben ut åt sidan. Gunga bakåt mot hälarna.','Ingen'],
+['r3','90/90-höft','Rörlighet',40,'Sitt med båda benen i 90°, byt sida genom att rotera knäna.','Ingen'],
+['r4','Bröstryggsrotation','Rörlighet',40,'Sidoliggande, knäna böjda, öppna övre armen bakåt och följ med blicken.','Ingen'],
+['r5','Hoppa på stället','Rörlighet',40,'Lätta hopp, armcirklar och höftcirklar. Kom igång.','Ingen']
+];
+const X={};E.forEach(e=>X[e[0]]={id:e[0],n:e[1],c:e[2],w:e[3],cue:e[4],eq:e[5]});
+const P=[
+{id:'hand',n:'Händerna',d:'Klubbteknik med boll eller puck i vardagsrummet',ex:['r5','d1','d2','d3','d4','d5','d6','d7']},
+{id:'skott',n:'Skottpasset',d:'Skott mot platta. Logga dina skott efteråt',ex:['r5','b4','s1','s2','s3','s4','s5']},
+{id:'ben',n:'Skridskokraft',d:'Ben och höfter som ger kraft i skären',ex:['r5','r2','k1','k2','k3','k4','k5','k6']},
+{id:'expl',n:'Explosiv start',d:'Snabbhet och kondition, för första klivet',ex:['r5','x1','x5','x3','x2','x4','k1']},
+{id:'bal',n:'Bål och balans',d:'Stabilitet för skott, närkamp och åkning',ex:['b1','b2','b3','b4','k6','k5']},
+{id:'rorl',n:'Rörlighet',d:'Lugnt pass för höfter och rygg efter match',ex:['r5','r1','r2','r3','r4','b3']},
+{id:'mix',n:'Hela hockeyspelaren',d:'Lite av allt på kort tid',ex:['r5','d1','k1','s1','x1','d5','b1','k2']}
+];
+const L={get(k,d){try{const v=localStorage.getItem('oi_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('oi_'+k,JSON.stringify(v))}catch(e){}}};
+const $=id=>document.getElementById(id);
+const fmt=s=>Math.floor(s/60)+':'+String(Math.max(0,Math.ceil(s%60))).padStart(2,'0');
+const day=d=>{d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+let custom=L.get('custom',[]),sel=L.get('prog','mix'),steps=[],i=0,left=0,run=false,last=0,tick=null,ac=null,lastBeep=-1;
+
+function curProg(){return sel==='eget'?{id:'eget',n:'Eget pass',ex:custom}:P.find(p=>p.id===sel)||P[0]}
+function build(){
+ const p=curProg(),r=+$('rounds').value,wx=+$('workx').value,rs=+$('rest').value;steps=[];
+ for(let k=0;k<r;k++)p.ex.forEach((id,j)=>{const e=X[id];if(!e)return;steps.push({t:'w',e,s:Math.round(e.w*wx/5)*5,r:k+1});if(!(k===r-1&&j===p.ex.length-1))steps.push({t:'r',s:rs,e:null})});
+ i=0;left=steps.length?steps[0].s:0;run=false;stopT();
+ $('tot').textContent='≈ '+Math.round(steps.reduce((a,b)=>a+b.s,0)/60)+' min';
+ renderSteps();show();
+}
+function renderSteps(){
+ $('steps').innerHTML=steps.map((s,k)=>s.t==='w'?`<li data-k="${k}"><span>${s.e.n}${steps.some(x=>x.r>1)?' · varv '+s.r:''}</span><span>${fmt(s.s)}</span></li>`:`<li class="r" data-k="${k}"><span>Vila</span><span>${s.s} s</span></li>`).join('');
+}
+function show(){
+ const s=steps[i];if(!s){$('cn').textContent='Välj ett pass';return}
+ const w=s.t==='w'?s:steps[i+1];
+ $('ring').classList.toggle('rest',s.t==='r');
+ $('ph').textContent=s.t==='w'?(run?'Kör!':'Redo'):'Vila · nästa:';
+ $('tm').textContent=fmt(left);
+ $('arc').style.strokeDashoffset=326.7*(1-left/s.s);
+ if(w){$('cn').textContent=w.e.n;$('cc').textContent=w.e.cue;$('ceq').textContent=w.e.eq}
+ const n=steps.slice(i+1).find(x=>x.t==='w');$('nx').textContent=n&&s.t==='w'?'Nästa: '+n.e.n:'';
+ $('go').textContent=run?'Paus':(i===0&&left===steps[0].s?'Starta':'Fortsätt');
+ $('pb').style.width=(i/steps.length*100)+'%';
+ document.querySelectorAll('#steps li').forEach(li=>{const k=+li.dataset.k;li.className=(steps[k].t==='r'?'r ':'')+(k===i?'on':k<i?'done':'')});
+}
+function beep(f,d){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.25,ac.currentTime);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}catch(e){}}
+function stopT(){clearInterval(tick);tick=null}
+function loop(){
+ const now=performance.now();left-=(now-last)/1000;last=now;
+ const sec=Math.ceil(left);if(sec<=3&&sec>0&&sec!==lastBeep){lastBeep=sec;beep(660,.12)}
+ if(left<=0){i++;lastBeep=-1;if(i>=steps.length){finish();return}left=steps[i].s;beep(steps[i].t==='w'?990:440,.35)}
+ show();
+}
+function finish(){run=false;stopT();i=steps.length-1;left=0;beep(990,.6);
+ const p=curProg(),min=Math.round(steps.reduce((a,b)=>a+b.s,0)/60);const lg=L.get('log',[]);lg.unshift({d:day(),ts:Date.now(),n:p.n,m:min});L.set('log',lg);
+ $('cn').textContent='Bra jobbat!';$('cc').textContent=`${p.n} klart, ${min} minuter loggade.`;$('ph').textContent='Klart';$('tm').textContent='✓';$('go').textContent='Kör igen';$('pb').style.width='100%';$('arc').style.strokeDashoffset=0;done=true;renderLog()}
+let done=false;
+$('go').onclick=()=>{if(!steps.length)return;if(done){done=false;build();}
+ run=!run;if(run){beep(880,.08);last=performance.now();tick=setInterval(loop,200)}else stopT();show()};
+$('skip').onclick=()=>{if(i<steps.length-1){i++;left=steps[i].s;show()}};
+$('back').onclick=()=>{if(i>0){i--;left=steps[i].s;show()}};
+$('rst').onclick=()=>{done=false;build()};
+['rounds','workx','rest'].forEach(id=>{const v=L.get(id,null);if(v)$(id).value=v;$(id).onchange=()=>{L.set(id,$(id).value);done=false;build()}});
+$('steps').onclick=ev=>{const li=ev.target.closest('li');if(!li)return;i=+li.dataset.k;left=steps[i].s;show()};
+
+function renderProgs(){
+ const all=custom.length?[...P,{id:'eget',n:'Eget pass',d:custom.length+' övningar från övningsbanken',ex:custom}]:P;
+ $('progs').innerHTML=all.map(p=>`<button class="pc" data-p="${p.id}" aria-pressed="${p.id===sel}"><b>${p.n}</b><span>${p.d}</span><span class="tag">${p.ex.length} övningar · ${[...new Set(p.ex.map(x=>X[x].c))].filter(c=>c!=='Rörlighet').slice(0,2).join(', ')||'Rörlighet'}</span></button>`).join('');
+}
+$('progs').onclick=ev=>{const b=ev.target.closest('.pc');if(!b)return;sel=b.dataset.p;L.set('prog',sel);done=false;renderProgs();build();$('ring').scrollIntoView({behavior:'smooth',block:'center'})};
+
+const C=['Alla',...new Set(E.map(e=>e[2]))];let cat='Alla';
+function renderEx(){
+ $('cats').innerHTML=C.map(c=>`<button aria-pressed="${c===cat}" data-c="${c}">${c}</button>`).join('');
+ $('exl').innerHTML=E.filter(e=>cat==='Alla'||e[2]===cat).map(e=>{const on=custom.includes(e[0]);return `<div class="ex"><div><span class="tag">${e[2]} · ${e[5]}</span><br><b>${e[1]}</b></div><button data-x="${e[0]}" aria-pressed="${on}" aria-label="${on?'Ta bort från':'Lägg till i'} eget pass">${on?'✓':'+'}</button><p>${e[4]}</p></div>`}).join('');
+ $('cinfo').textContent=custom.length?'Eget pass: '+custom.map(x=>X[x].n).join(', '):'Tryck + för att bygga ett eget pass.';
+}
+$('cats').onclick=ev=>{const b=ev.target.closest('button');if(b){cat=b.dataset.c;renderEx()}};
+$('exl').onclick=ev=>{const b=ev.target.closest('button[data-x]');if(!b)return;const x=b.dataset.x;custom=custom.includes(x)?custom.filter(y=>y!==x):[...custom,x];L.set('custom',custom);renderEx();renderProgs()};
+$('cuse').onclick=()=>{if(!custom.length)return;sel='eget';L.set('prog',sel);done=false;renderProgs();build();tab('pass')};
+$('cclr').onclick=()=>{custom=[];L.set('custom',custom);if(sel==='eget'){sel='mix';build()}renderEx();renderProgs()};
+
+function weekStart(){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d}
+function renderLog(){
+ const lg=L.get('log',[]),sh=L.get('shots',{}),goal=L.get('goal',100),ws=weekStart().getTime();
+ const t=sh[day()]||0;$('sh').textContent=t;$('sg').textContent=goal;$('sm').style.width=Math.min(100,t/goal*100)+'%';
+ $('k1').textContent=lg.filter(x=>x.ts>=ws).reduce((a,b)=>a+b.m,0);$('k2').textContent=lg.length;
+ $('k3').textContent=Object.entries(sh).filter(([k])=>new Date(k+'T12:00').getTime()>=ws).reduce((a,[,v])=>a+v,0);
+ const days=[...Array(7)].map((_,k)=>{const d=new Date();d.setDate(d.getDate()-6+k);return d});
+ const mins=days.map(d=>lg.filter(x=>x.d===day(d)).reduce((a,b)=>a+b.m,0)),mx=Math.max(30,...mins);
+ $('wk').innerHTML=days.map((d,k)=>`<div><span>${['sön','mån','tis','ons','tor','fre','lör'][d.getDay()]}</span><i style="width:${mins[k]/mx*100}%"></i><span>${mins[k]} min</span></div>`).join('');
+ $('lg').innerHTML=lg.length?lg.slice(0,30).map(x=>`<li><span>${x.n}</span><small>${x.d} · ${x.sc!=null?'★ '+x.sc:x.m+' min'}</small></li>`).join(''):'<li><small>Inga pass ännu. Kör ditt första!</small></li>';
+ let s=0;const d=new Date();if(!lg.some(x=>x.d===day(d)))d.setDate(d.getDate()-1);while(lg.some(x=>x.d===day(d))){s++;d.setDate(d.getDate()-1)}$('streak').textContent=s;
+}
+document.querySelector('.shots').onclick=ev=>{const b=ev.target.closest('button[data-s]');if(!b)return;const sh=L.get('shots',{});sh[day()]=Math.max(0,(sh[day()]||0)+ +b.dataset.s);L.set('shots',sh);renderLog()};
+const gb=$('goal');gb.onclick=()=>{const g=[50,100,150,200,300],c=L.get('goal',100);L.set('goal',g[(g.indexOf(c)+1)%g.length]);renderLog()};gb.title='Växla mål: 50–300';
+
+function tab(v){document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v));['pass','ovn','spel','logg'].forEach(x=>$('v-'+x).hidden=x!==v);if(v==='logg')renderLog();window.scrollTo(0,0)}
+document.querySelector('nav').onclick=ev=>{const b=ev.target.closest('button');if(b)tab(b.dataset.v)};
+window.oiRenderLog=renderLog;renderProgs();renderEx();build();renderLog();
+}
+</script>
+<div id="gm" hidden>
+<video id="gv" playsinline muted></video>
+<canvas id="gc"></canvas>
+<canvas id="gmask"></canvas>
+<div id="ghud"><div class="big" id="gt"></div><div class="big" id="gs"></div><div id="gmsg"></div><div id="gsub"></div></div>
+<div id="gbal"></div>
+<div id="grec"></div>
+<div id="gbar" hidden><button id="gcal">Kalibrera färg</button><button id="gtol">Tolerans: medel</button><button id="gdbg">Visa mask</button><button class="go" id="gplay">Starta 60 s</button><button id="gquit">Avsluta</button></div>
+<div id="gset">
+ <h2 class="big" id="gtitle"></h2>
+ <div id="ginfo"></div>
+ <div class="row"><select id="gcam" aria-label="Kamera"><option value="user">Främre kamera</option><option value="environment">Bakre kamera</option></select>
+ <select id="gopt" aria-label="Läge"></select></div>
+ <div class="row"><button id="gback">Tillbaka</button><button id="ggo">Starta kameran</button></div>
+ <div id="gload"></div>
+</div>
+</div>
+
+<script>
+{
+const $=id=>document.getElementById(id),v=$('gv'),c=$('gc'),g=c.getContext('2d'),mk=$('gmask'),mg=mk.getContext('2d',{willReadFrequently:true});
+const LS={get(k,d){try{const x=localStorage.getItem('oi_'+k);return x?JSON.parse(x):d}catch(e){return d}},set(k,x){try{localStorage.setItem('oi_'+k,JSON.stringify(x))}catch(e){}}};
+const day=d=>{d=d||new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+let type=null,opt='',state='off',mirror=true,dpr=1,t0=0,score=0,ac,pose=null,still=0,lastP=null,stars=[],pops=[],lb=0,newBest=false;
+let target=null,tolI=1,showMask=false,pt=null,trail=[],items=[],combo=0,lastHit=0,SW=160,SH=90;
+const TOL=[[12,.35],[18,.28],[26,.2]],TN=['snäv','medel','vid'];
+const META={star:{t:'STJÄRNFÅNGAREN',n:'Stjärnfångaren',opts:[['1','Medel'],['0.8','Lätt'],['1.3','Svår']],info:'<p>Ställ mobilen på stativ 2–3 m bort så hela kroppen syns. Ställ dig på balansbrädan eller på ett ben och fånga stjärnorna. Guldstjärnor ger +3.</p>'},
+ ball:{t:'KLUBBJAKT',n:'Klubbjakt',opts:[['ring','Ringar'],['gate','Portar'],['cross','Sida till sida']],info:'<ol><li>Använd en boll i stark färg, eller tejpa bladet med färgtejp.</li><li>Ställ mobilen snett ovanför ytan så att golvet syns.</li><li>Tryck på bollen i bilden för att lära appen färgen.</li></ol>'}};
+const ON={'1':'medel','0.8':'lätt','1.3':'svår',ring:'ringar',gate:'portar',cross:'sida till sida'};
+const bkey=()=>'best_'+type+'_'+opt;
+const beep=(f,d)=>{try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),q=ac.createGain();o.frequency.value=f;o.connect(q);q.connect(ac.destination);q.gain.setValueAtTime(.25,ac.currentTime);q.gain.exponentialRampToValueAtTime(.001,ac.currentTime+d);o.start();o.stop(ac.currentTime+d)}catch(e){}};
+function recs(){for(const k of ['star','ball']){$('r-'+k).textContent='Rekord: '+META[k].opts.map(o=>ON[o[0]]+' '+LS.get('best_'+k+'_'+o[0],0)).join(' · ')}}
+function setRec(){$('grec').textContent='Rekord '+LS.get(bkey(),0)+' ★'}
+document.getElementById('v-spel').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b)return;type=b.dataset.g;const M=META[type];
+ $('gtitle').textContent=M.t;$('ginfo').innerHTML=M.info;$('gopt').innerHTML=M.opts.map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('');$('gopt').setAttribute('aria-label',type==='star'?'Nivå':'Läge');
+ $('gload').textContent='';$('gset').style.display='grid';$('gbar').hidden=true;$('gbal').style.display='none';$('gm').hidden=false;document.body.style.overflow='hidden'});
+function close(){state='off';v.srcObject?.getTracks().forEach(t=>t.stop());v.srcObject=null;$('gm').hidden=true;document.body.style.overflow='';recs();if(window.oiRenderLog)window.oiRenderLog()}
+$('gback').onclick=close;$('gquit').onclick=close;
+$('ggo').onclick=async()=>{
+ beep(880,.05);opt=$('gopt').value;mirror=$('gcam').value==='user';v.classList.toggle('m',mirror);$('gload').textContent='Startar kamera…';
+ if(!navigator.mediaDevices?.getUserMedia){$('gload').textContent='Kameran är inte tillgänglig här. Öppna appen som egen fil eller via https.';return}
+ try{v.srcObject=await navigator.mediaDevices.getUserMedia({video:{facingMode:$('gcam').value,width:{ideal:1280},height:{ideal:720}},audio:false});await v.play()}
+ catch(e){$('gload').textContent='Kameran gick inte att starta: '+e.message;return}
+ if(type==='star'&&!pose){$('gload').textContent='Laddar kroppsspårning…';try{const m=await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14');
+  const fs=await m.FilesetResolver.forVisionTasks('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@0.10.14/wasm');
+  pose=await m.PoseLandmarker.createFromOptions(fs,{baseOptions:{modelAssetPath:'https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task',delegate:'GPU'},runningMode:'VIDEO',numPoses:1})}
+  catch(e){$('gload').textContent='Kroppsspårningen kunde inte laddas: '+e.message;return}}
+ SH=Math.round(SW*v.videoHeight/v.videoWidth)||90;mk.width=SW;mk.height=SH;
+ $('gset').style.display='none';setRec();pops=[];items=[];stars=[];
+ if(type==='star'){state='wait';still=0;$('gbar').hidden=true}else{state=target?'ready':'calib';$('gbar').hidden=false}
+ requestAnimationFrame(loop);
+};
+// geometry
+function geo(){const W=c.width,H=c.height,vw=v.videoWidth,vh=v.videoHeight,s=Math.max(W/vw,H/vh);return{W,H,vw,vh,s,ox:(W-vw*s)/2,oy:(H-vh*s)/2}}
+function mapN(p){const G=geo();let x=p.x*G.vw*G.s+G.ox;if(mirror)x=G.W-x;return{x,y:p.y*G.vh*G.s+G.oy}}
+const toScreen=(sx,sy)=>mapN({x:sx/SW,y:sy/SH});
+function toSmall(x,y){const G=geo();if(mirror)x=G.W-x;return{x:(x-G.ox)/G.s/G.vw*SW,y:(y-G.oy)/G.s/G.vh*SH}}
+function hsv(r,gg,b){r/=255;gg/=255;b/=255;const mx=Math.max(r,gg,b),mn=Math.min(r,gg,b),d=mx-mn;let h=0;if(d){h=mx===r?((gg-b)/d)%6:mx===gg?(b-r)/d+2:(r-gg)/d+4;h*=60;if(h<0)h+=360}return[h,mx?d/mx:0,mx]}
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function drawStar(x,y,r,col,glow){g.save();g.translate(x,y);g.beginPath();for(let k=0;k<10;k++){const a=-Math.PI/2+k*Math.PI/5,rr=k%2?r*.45:r;g.lineTo(Math.cos(a)*rr,Math.sin(a)*rr)}g.closePath();g.shadowColor=glow;g.shadowBlur=24;g.fillStyle=col;g.fill();g.lineWidth=3;g.strokeStyle='#fff';g.stroke();g.restore()}
+function finish(now){state='done';t0=now;items=[];stars=[];beep(990,.7);$('gbal').style.display='none';
+ const best=LS.get(bkey(),0);newBest=score>best;if(newBest)LS.set(bkey(),score);setRec();
+ const lg=LS.get('log',[]);lg.unshift({d:day(),ts:Date.now(),n:META[type].n+' ('+ON[opt]+')',m:1,sc:score});LS.set('log',lg)}
+function hud(t,s,m,u){$('gt').textContent=t;$('gs').textContent=s;$('gmsg').textContent=m;$('gsub').textContent=u}
+function countdown(now,go){const n=3-Math.floor((now-t0)/1000);hud(n>0?n:'KÖR!','','','');if(now-t0>3300){state='play';t0=now;score=0;combo=0;lb=0;go();beep(990,.3)}}
+function timer(now){const left=Math.max(0,60-(now-t0)/1000);if(left<=3.05&&Math.ceil(left)!==lb){lb=Math.ceil(left);if(left>0)beep(660,.1)}return left}
+// ---------- Stjärnfångaren ----------
+function newStar(P){const lvl=+opt,sw=Math.abs(P.ls.x-P.rs.x),side=Math.random()<.5?-1:1,cx=(P.ls.x+P.rs.x)/2,reach=sw*(0.9+Math.random()*0.9*lvl),y=P.ls.y+(Math.random()*1.6-0.9)*sw,gold=Math.random()<.25;
+ return{x:cx+side*reach,y:Math.max(60,Math.min(c.height-60,y)),r:Math.max(28,sw*.22),gold,born:performance.now(),life:gold?1800/lvl:4000/lvl}}
+const isStill=P=>P&&lastP&&Math.hypot(P.ls.x-lastP.ls.x,P.ls.y-lastP.ls.y)<8*dpr;
+function starFrame(now){
+ const lvl=+opt,res=pose.detectForVideo(v,now),L=res.landmarks?.[0];let P=null,inBal=false;
+ if(L&&L[11].visibility>.5&&L[12].visibility>.5){P={ls:mapN(L[11]),rs:mapN(L[12]),lh:mapN(L[23]),rh:mapN(L[24]),lw:mapN(L[15]),rw:mapN(L[16])};
+  const sm={x:(P.ls.x+P.rs.x)/2,y:(P.ls.y+P.rs.y)/2},hm={x:(P.lh.x+P.rh.x)/2,y:(P.lh.y+P.rh.y)/2};
+  const tilt=Math.abs(Math.atan2(sm.x-hm.x,hm.y-sm.y))*180/Math.PI,sh=Math.abs(Math.atan2(P.ls.y-P.rs.y,Math.abs(P.ls.x-P.rs.x)))*180/Math.PI;
+  inBal=tilt<14/lvl+4&&sh<18;for(const w of [P.lw,P.rw]){g.beginPath();g.arc(w.x,w.y,14*dpr,0,7);g.lineWidth=4;g.strokeStyle='#ffc531';g.stroke()}}
+ const B=$('gbal');
+ if(state==='wait'){hud('60','',P?'STÅ STILLA':'KLIV IN I BILD',P?'Spelet startar av sig självt':'Hela överkroppen måste synas');still=isStill(P)?still+1:0;lastP=P;if(still>30){state='count';t0=now;beep(660,.1)}}
+ else if(state==='count')countdown(now,()=>{stars=[]});
+ else if(state==='play'){const left=timer(now);hud(Math.ceil(left),'★ '+score,'','');
+  B.style.display='block';B.textContent=inBal?'I BALANS':'UR BALANS – poäng räknas inte';B.className=inBal?'':'off';
+  if(P&&stars.length<(lvl>1.1?2:1))stars.push(newStar(P));
+  stars=stars.filter(s=>{const age=now-s.born;if(age>s.life)return false;const hit=P&&[P.lw,P.rw].some(w=>Math.hypot(w.x-s.x,w.y-s.y)<s.r*1.3);
+   if(hit){if(inBal){const p=s.gold?3:1;score+=p;pops.push({x:s.x,y:s.y,t:now,txt:'+'+p});beep(s.gold?1320:1040,.12)}else beep(220,.15);return false}
+   const f=1-age/s.life;drawStar(s.x,s.y,s.r*(0.85+0.15*f),s.gold?'#ffc531':'#ffffff',s.gold?'#ffb300':'#7fb2ff');return true});
+  if(left<=0)finish(now)}
+ else if(state==='done'){hud('★ '+score,'',newBest?'NYTT REKORD!':'BRA JOBBAT','Stå still för att köra igen');if(now-t0>3000){still=isStill(P)?still+1:0;lastP=P;if(still>45){state='count';t0=now;still=0}}}
+}
+// ---------- Klubbjakt ----------
+$('gcal').onclick=()=>{state='calib';items=[]};
+$('gtol').onclick=()=>{tolI=(tolI+1)%3;$('gtol').textContent='Tolerans: '+TN[tolI]};
+$('gdbg').onclick=()=>{showMask=!showMask;mk.style.display=showMask?'block':'none'};
+$('gplay').onclick=()=>{if(!target){state='calib';return}beep(880,.05);state='count';t0=performance.now()};
+c.addEventListener('pointerdown',e=>{if(type!=='ball'||state!=='calib')return;mg.drawImage(v,0,0,SW,SH);const p=toSmall(e.clientX*dpr,e.clientY*dpr);
+ const d=mg.getImageData(Math.max(0,Math.min(SW-5,Math.round(p.x)-2)),Math.max(0,Math.min(SH-5,Math.round(p.y)-2)),5,5).data;let sx=0,cx=0,ss=0,vs=0;
+ for(let k=0;k<d.length;k+=4){const q=hsv(d[k],d[k+1],d[k+2]);sx+=Math.sin(q[0]*Math.PI/180);cx+=Math.cos(q[0]*Math.PI/180);ss+=q[1];vs+=q[2]}
+ let h=Math.atan2(sx,cx)*180/Math.PI;if(h<0)h+=360;if(ss/25<.25){$('gsub').textContent='För blek färg – välj en boll eller tejp i stark färg.';beep(220,.2);return}
+ target={h,s:ss/25,v:vs/25};beep(1200,.1);state='ready'});
+function track(){mg.drawImage(v,0,0,SW,SH);const im=mg.getImageData(0,0,SW,SH),d=im.data,[ht,smin]=TOL[tolI];let n=0,sx=0,sy=0;
+ for(let y=0;y<SH;y++)for(let x=0;x<SW;x++){const k=(y*SW+x)*4,q=hsv(d[k],d[k+1],d[k+2]);let dh=Math.abs(q[0]-target.h);if(dh>180)dh=360-dh;
+  const ok=dh<ht&&q[1]>Math.max(smin,target.s*.5)&&q[2]>.18;if(ok){n++;sx+=x;sy+=y}if(showMask)d[k]=d[k+1]=d[k+2]=ok?255:0}
+ if(showMask)mg.putImageData(im,0,0);return n<4?null:toScreen(sx/n,sy/n)}
+function area(){const W=c.width,H=c.height;return{x0:W*.12,x1:W*.88,y0:H*.38,y1:H*.8}}
+function spawn(){const A=area(),R=Math.min(c.width,c.height)*.07,now=performance.now();
+ if(opt==='ring'){let x,y,k=0;do{x=rnd(A.x0,A.x1);y=rnd(A.y0,A.y1);k++}while(pt&&Math.hypot(x-pt.x,y-pt.y)<R*4&&k<20);items=[{t:'ring',x,y,r:R,gold:Math.random()<.2,born:now}]}
+ else if(opt==='gate')items=[{t:'gate',x:rnd(A.x0+R*2,A.x1-R*2),y:rnd(A.y0+R,A.y1-R),vert:Math.random()<.5,gap:R*2.2,side:null}];
+ else{const left=!(items[0]&&items[0].left);items=[{t:'ring',x:left?A.x0+R:A.x1-R,y:(A.y0+A.y1)/2+rnd(-R,R),r:R*1.2,left,gold:false,born:now}]}}
+function hitB(p,x,y){const now=performance.now();combo=now-lastHit<1500?combo+1:0;lastHit=now;const add=p+(combo>=3?1:0);score+=add;pops.push({x,y,t:now,txt:'+'+add+(combo>=3?' KOMBO':'')});beep(combo>=3?1320:1040,.1);spawn()}
+function ballFrame(now){
+ const raw=target?track():(mg.drawImage(v,0,0,SW,SH),null);
+ if(raw){pt=pt?{x:pt.x*.45+raw.x*.55,y:pt.y*.45+raw.y*.55}:raw;trail.push({...pt,t:now})}else if(pt&&(!trail.length||now-trail[trail.length-1].t>300))pt=null;
+ trail=trail.filter(p=>now-p.t<350);
+ if(state==='calib')hud('','','TRYCK PÅ BOLLEN','Håll bollen stilla i bild och tryck på den (eller på tejpen på bladet).');
+ else if(state==='ready')hud('','',pt?'BOLLEN HITTAD':'HITTAR INTE BOLLEN',pt?'Tryck Starta 60 s när du är redo.':'Kalibrera igen eller ändra tolerans. "Visa mask" visar vad kameran ser.');
+ else if(state==='count')countdown(now,()=>{items=[];spawn()});
+ else if(state==='play'){const left=timer(now);hud(Math.ceil(left),'★ '+score,'',pt?'':'Tappat bollen – håll den i bild');
+  for(const it of items){
+   if(it.t==='ring'){if(it.gold&&now-it.born>2500){spawn();break}
+    g.beginPath();g.arc(it.x,it.y,it.r,0,7);g.lineWidth=8*dpr;g.strokeStyle=it.gold?'#ffc531':'#fff';g.shadowColor=it.gold?'#ffb300':'#5b93ff';g.shadowBlur=22;g.stroke();g.shadowBlur=0;
+    g.fillStyle=it.gold?'rgba(255,197,49,.25)':'rgba(91,147,255,.22)';g.fill();if(pt&&Math.hypot(pt.x-it.x,pt.y-it.y)<it.r){hitB(it.gold?3:1,it.x,it.y);break}}
+   else{const a=it.vert?{x:it.x,y:it.y-it.gap/2}:{x:it.x-it.gap/2,y:it.y},b=it.vert?{x:it.x,y:it.y+it.gap/2}:{x:it.x+it.gap/2,y:it.y};
+    for(const p of [a,b]){g.beginPath();g.moveTo(p.x-14*dpr,p.y+18*dpr);g.lineTo(p.x,p.y-26*dpr);g.lineTo(p.x+14*dpr,p.y+18*dpr);g.closePath();g.fillStyle='#ff7a1a';g.fill()}
+    g.setLineDash([10*dpr,10*dpr]);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.lineWidth=3*dpr;g.strokeStyle='#fff';g.stroke();g.setLineDash([]);
+    if(pt){const inBand=it.vert?Math.abs(pt.y-it.y)<it.gap/2:Math.abs(pt.x-it.x)<it.gap/2,side=it.vert?Math.sign(pt.x-it.x):Math.sign(pt.y-it.y);
+     if(inBand&&it.side!==null&&side!==it.side&&side!==0){hitB(2,it.x,it.y);break}if(Math.hypot(pt.x-it.x,pt.y-it.y)>it.gap*.6||it.side===null)it.side=side}}}
+  if(left<=0)finish(now)}
+ else if(state==='done')hud('★ '+score,'',newBest?'NYTT REKORD!':'BRA JOBBAT','Tryck Starta 60 s för en ny runda.');
+ if(pt){for(let k=1;k<trail.length;k++){g.beginPath();g.moveTo(trail[k-1].x,trail[k-1].y);g.lineTo(trail[k].x,trail[k].y);g.lineWidth=10*dpr*(k/trail.length);g.strokeStyle='rgba(255,197,49,.6)';g.stroke()}
+  g.beginPath();g.arc(pt.x,pt.y,16*dpr,0,7);g.lineWidth=4*dpr;g.strokeStyle='#ffc531';g.stroke()}
+}
+function loop(now){if(state==='off')return;requestAnimationFrame(loop);
+ dpr=devicePixelRatio||1;if(c.width!==Math.round(innerWidth*dpr)||c.height!==Math.round(innerHeight*dpr)){c.width=Math.round(innerWidth*dpr);c.height=Math.round(innerHeight*dpr)}
+ g.clearRect(0,0,c.width,c.height);if(v.readyState<2)return;
+ if(type==='star')starFrame(now);else ballFrame(now);
+ for(let k=pops.length-1;k>=0;k--){const p=pops[k],a=(now-p.t)/700;if(a>1){pops.splice(k,1);continue}g.globalAlpha=1-a;g.fillStyle='#ffc531';g.font=`800 ${40*dpr}px "Saira Condensed"`;g.textAlign='center';g.fillText(p.txt,p.x,p.y-a*60);g.globalAlpha=1}
+}
+recs();
+}
+</script>
+
+</body>
+</html>
